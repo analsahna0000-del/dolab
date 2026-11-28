@@ -10,33 +10,49 @@
 :root{--gold:#bfa12e;--gold-dark:#a3871f;--red:#d92027;--ink:#1c1c1c;--line:#e6e2d8;--sand:#faf8f3}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Cairo',sans-serif;color:var(--ink);background:var(--sand);min-height:100vh}
-.wrap{max-width:900px;margin:0 auto;padding:1.25rem}
+.wrap{max-width:960px;margin:0 auto;padding:1.25rem}
 h1{font-family:'Marcellus',serif;color:var(--gold);font-size:1.8rem;text-align:center;margin:1.2rem 0}
-.card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:1.2rem;margin-bottom:1.2rem}
-h2{font-size:1.05rem;margin-bottom:.9rem;display:flex;align-items:center;gap:.6rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:1.2rem;margin-bottom:1.2rem}
+h2{font-size:1.05rem;margin-bottom:.4rem;display:flex;align-items:center;gap:.6rem}
+.hint{font-size:.8rem;color:#888;margin-bottom:.9rem;line-height:1.6}
 label{display:block;font-size:.82rem;color:#666;margin:.7rem 0 .25rem}
-input,select,textarea{width:100%;border:1px solid var(--line);border-radius:3px;padding:.6rem .8rem;font-family:inherit;font-size:.9rem;background:#fff;outline:none}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:4px;padding:.6rem .8rem;font-family:inherit;font-size:.9rem;background:#fff;outline:none}
 input:focus,select:focus{border-color:var(--gold)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
-.btn{display:inline-block;background:var(--ink);color:#fff;border:none;border-radius:3px;padding:.65rem 1.5rem;font-size:.9rem;font-weight:600;cursor:pointer;transition:background .2s;font-family:inherit}
+.btn{display:inline-block;background:var(--ink);color:#fff;border:none;border-radius:4px;padding:.65rem 1.5rem;font-size:.9rem;font-weight:600;cursor:pointer;transition:background .2s;font-family:inherit}
 .btn:hover{background:#000}
 .btn.gold{background:var(--gold)}.btn.gold:hover{background:var(--gold-dark)}
 .btn.red{background:var(--red);padding:.4rem .9rem;font-size:.8rem}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .msg{margin-top:.7rem;font-size:.85rem;min-height:1.2em}
 .msg.ok{color:#17803c}.msg.err{color:var(--red)}
 table{width:100%;border-collapse:collapse;font-size:.85rem}
 th,td{padding:.55rem .5rem;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
 th{color:#888;font-weight:600;font-size:.78rem}
-.pimg{width:44px;height:55px;object-fit:cover;border-radius:3px;background:var(--sand)}
+.pimg{width:56px;height:70px;object-fit:cover;border-radius:4px;background:var(--sand);border:1px solid var(--line);display:block;cursor:pointer}
 .tabs{display:flex;gap:.5rem;margin-bottom:1.2rem;flex-wrap:wrap}
-.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:.5rem 1.2rem;font-size:.88rem;cursor:pointer;font-family:inherit}
+.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:.55rem 1.1rem;font-size:.88rem;cursor:pointer;font-family:inherit}
 .tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
 .hidden{display:none}
 #loginBox{max-width:380px;margin:12vh auto}
 .pill{font-size:.72rem;border-radius:999px;padding:.15rem .6rem}
 .pill.on{background:#e3f4e8;color:#17803c}.pill.off{background:#fbe3e4;color:var(--red)}
 .back{color:var(--gold-dark);font-size:.85rem;text-decoration:none}
-img.prev{max-width:120px;border-radius:4px;margin-top:.5rem;display:block}
+img.prev{max-width:140px;border-radius:6px;margin-top:.6rem;display:block;border:1px solid var(--line)}
+.banner-prev{width:100%;max-width:520px;border-radius:8px;margin-top:.6rem;display:block;border:1px solid var(--line)}
+.prevbox{background:var(--sand);border:1px dashed var(--line);border-radius:8px;padding:.8rem;margin-top:.8rem}
+.prevbox .t{font-size:.78rem;color:#888;margin-bottom:.4rem}
+.filepick{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:.4rem}
+.filepick input[type=file]{width:auto;font-size:.8rem}
+@media(max-width:600px){.row2{grid-template-columns:1fr}}
+#previewFrame{width:100%;height:75vh;border:1px solid var(--line);border-radius:8px;background:#fff;margin:0 auto;display:block}
+#previewFrame.mobile{max-width:400px}
+.pvbtns{display:flex;gap:.5rem;margin-bottom:.8rem;flex-wrap:wrap}
+.pvbtns .btn{padding:.45rem 1.1rem;font-size:.8rem}
+.pvwrap{text-align:center}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:99;cursor:pointer;padding:1rem}
+.zoom img{max-width:92%;max-height:88%;border-radius:8px}
+.zoom.hidden{display:none}
 </style>
 </head>
 <body>
@@ -56,11 +72,13 @@ img.prev{max-width:120px;border-radius:4px;margin-top:.5rem;display:block}
     <button class="tab active" data-t="products" onclick="showTab('products',this)">المنتجات</button>
     <button class="tab" data-t="add" onclick="showTab('add',this)">إضافة منتج</button>
     <button class="tab" data-t="settings" onclick="showTab('settings',this)">البانر والإعدادات</button>
+    <button class="tab" data-t="preview" onclick="showTab('preview',this)">معاينة الموقع</button>
     <button class="tab" data-t="users" onclick="showTab('users',this)">العملاء</button>
   </div>
 
   <div id="tab-products" class="card">
     <h2>المنتجات الحالية</h2>
+    <div class="hint">دوس «تعديل» عشان تغيّر أي حاجة في المنتج (الاسم، السعر، الصورة...). دوس على الصورة عشان تكبّرها.</div>
     <div style="overflow-x:auto"><table>
       <thead><tr><th>صورة</th><th>الكود</th><th>الاسم</th><th>القسم</th><th>السعر</th><th>قبل الخصم</th><th>الحالة</th><th></th></tr></thead>
       <tbody id="prodRows"></tbody>
@@ -69,6 +87,7 @@ img.prev{max-width:120px;border-radius:4px;margin-top:.5rem;display:block}
 
   <div id="tab-add" class="card hidden">
     <h2 id="formTitle">إضافة منتج جديد</h2>
+    <div class="hint">املأ الخانات ودوس «حفظ المنتج». المنتج هيظهر على الموقع خلال ثواني.</div>
     <input type="hidden" id="fOrigId">
     <div class="row2">
       <div><label>الكود (مثال: DOL-B05)</label><input id="fId"></div>
@@ -77,38 +96,64 @@ img.prev{max-width:120px;border-radius:4px;margin-top:.5rem;display:block}
     <label>اسم المنتج</label><input id="fName">
     <div class="row2">
       <div><label>السعر الحالي (جنيه)</label><input id="fNow" type="number" min="0"></div>
-      <div><label>السعر قبل الخصم</label><input id="fWas" type="number" min="0"></div>
+      <div><label>السعر قبل الخصم (جنيه)</label><input id="fWas" type="number" min="0"></div>
     </div>
     <label>الألوان (أكواد hex مفصولة بفواصل، مثال: #1c1c1c,#b01e24)</label><input id="fColors" dir="ltr">
     <label>صورة المنتج</label>
-    <input type="file" id="fImgFile" accept="image/*">
-    <div style="font-size:.75rem;color:#888;margin-top:.2rem">أو لينك صورة مباشر:</div>
-    <input id="fImgUrl" dir="ltr" placeholder="https://... أو IMGKEY:bag-1">
-    <img class="prev hidden" id="fImgPrev">
+    <div class="prevbox" id="fImgBox">
+      <div class="t">الصورة الحالية:</div>
+      <img class="prev hidden" id="fImgPrev" onclick="zoom(this.src)">
+      <div class="t" id="fImgNone" style="margin:0">مفيش صورة لسه — ارفع واحدة أو الصق لينك تحت.</div>
+    </div>
+    <div class="filepick">
+      <input type="file" id="fImgFile" accept="image/*">
+    </div>
+    <div style="font-size:.75rem;color:#888;margin-top:.35rem">أو لينك صورة مباشر:</div>
+    <input id="fImgUrl" dir="ltr" placeholder="https://... أو IMGKEY:bag-1" style="margin-top:.3rem">
     <label><input type="checkbox" id="fActive" checked style="width:auto"> ظاهر على الموقع</label>
     <div style="margin-top:1rem;display:flex;gap:.6rem">
       <button class="btn gold" onclick="saveProduct()">حفظ المنتج</button>
-      <button class="btn" onclick="resetForm()">تفريغ</button>
+      <button class="btn ghost" onclick="resetForm()">تفريغ</button>
     </div>
     <div class="msg" id="prodMsg"></div>
   </div>
 
   <div id="tab-settings" class="card hidden">
     <h2>البانر والإعدادات</h2>
+    <div class="hint">دي كل الحاجات اللي بتظهر فوق في الصفحة الرئيسية. عدّل اللي تحب ودوس «حفظ الإعدادات».</div>
+    <label>صورة البانر الحالية</label>
+    <div class="prevbox">
+      <img class="banner-prev hidden" id="sHeroPrev" onclick="zoom(this.src)">
+      <div class="t" id="sHeroNone">مفيش صورة بانر متسجلة.</div>
+      <div class="filepick">
+        <input type="file" id="sHeroFile" accept="image/*">
+      </div>
+      <div style="font-size:.75rem;color:#888;margin-top:.35rem">أو لينك صورة مباشر:</div>
+      <input id="sHeroImg" dir="ltr" placeholder="https://... أو IMGKEY:hero-1" style="margin-top:.3rem">
+    </div>
     <label>عنوان البانر الرئيسي</label><input id="sHeroTitle">
     <label>جملة الخصم (اكتب النسبة بين &lt;b&gt; مثل: خصومات لحد &lt;b&gt;25%&lt;/b&gt; أونلاين)</label><input id="sHeroSale">
     <label>الشريط العلوي الأسود</label><input id="sPromo">
     <label>نص زرار البانر</label><input id="sCta">
     <label>رقم الواتساب (بكود الدولة بدون +)</label><input id="sWa" dir="ltr">
-    <label>صورة البانر (ارفع صورة أو الصق لينك)</label>
-    <input type="file" id="sHeroFile" accept="image/*">
-    <input id="sHeroImg" dir="ltr" placeholder="https://... أو IMGKEY:hero-1" style="margin-top:.3rem">
     <div style="margin-top:1rem"><button class="btn gold" onclick="saveSettings()">حفظ الإعدادات</button></div>
     <div class="msg" id="setMsg"></div>
   </div>
 
+  <div id="tab-preview" class="card hidden">
+    <h2>معاينة الموقع اللايف</h2>
+    <div class="hint">ده الموقع زي ما العملاء شايفينه دلوقتي بالظبط. بعد أي حفظ، دوس «تحديث» عشان تشوف التغيير.</div>
+    <div class="pvbtns">
+      <button class="btn gold" onclick="reloadPreview()">تحديث المعاينة</button>
+      <button class="btn ghost" id="pvMobile" onclick="setPreview(true)">شكل الموبايل</button>
+      <button class="btn ghost" id="pvDesktop" onclick="setPreview(false)">شكل الكمبيوتر</button>
+    </div>
+    <div class="pvwrap"><iframe id="previewFrame" class="mobile" src="index.html" title="معاينة الموقع"></iframe></div>
+  </div>
+
   <div id="tab-users" class="card hidden">
     <h2>العملاء المسجلين</h2>
+    <div class="hint">كل عميل عمل حساب على الموقع بيظهر هنا.</div>
     <table><thead><tr><th>الاسم</th><th>الإيميل</th><th>الموبايل</th><th>تاريخ التسجيل</th></tr></thead>
     <tbody id="userRows"></tbody></table>
   </div>
@@ -116,25 +161,40 @@ img.prev{max-width:120px;border-radius:4px;margin-top:.5rem;display:block}
   <p style="text-align:center;margin:1.5rem 0"><a class="back" href="index.html">← رجوع للموقع</a></p>
 </div>
 
+<div class="zoom hidden" id="zoomBox" onclick="this.classList.add('hidden')"><img id="zoomImg"></div>
+
+<script src="imgs1.js"></script>
+<script src="imgs2.js"></script>
+<script src="imgs3.js"></script>
 <script>
-/* === ضع لينك الـ Web App هنا بعد النشر === */
 const API = "https://script.google.com/macros/s/AKfycbynf45R_Nyc5f4tnjSby9PUEZaV0L7GiGy2kVUiEPLKN1-kExMIPcqwfBrZ2o3Q1LW9/exec";
 let PASS = sessionStorage.getItem("dolab_admin") || "";
 let PRODUCTS = [], SETTINGS = {};
+const IMGS = window.DOLAB_IMGS || {};
+
+function resolveImg(u){
+  u = String(u||"");
+  if(u.startsWith("IMGKEY:")) return IMGS[u.slice(7)] || "";
+  return IMGS[u] || u;
+}
+function zoom(src){ if(!src) return; document.getElementById("zoomImg").src = src; document.getElementById("zoomBox").classList.remove("hidden"); }
 
 async function api(body){
   const r = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain"}, body: JSON.stringify({...body, admin_pass: PASS})});
   return r.json();
 }
-async function publicState(){
-  const r = await fetch(API + "?action=state");
-  return r.json();
-}
 
 function showTab(t, el){
   document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b===el));
-  ["products","add","settings","users"].forEach(x=>document.getElementById("tab-"+x).classList.toggle("hidden", x!==t));
+  ["products","add","settings","preview","users"].forEach(x=>document.getElementById("tab-"+x).classList.toggle("hidden", x!==t));
   if(t==="users") loadUsers();
+  if(t==="preview") reloadPreview();
+}
+function reloadPreview(){ document.getElementById("previewFrame").src = "index.html?t=" + Date.now(); }
+function setPreview(mobile){
+  document.getElementById("previewFrame").className = mobile ? "mobile" : "";
+  document.getElementById("pvMobile").classList.toggle("gold", mobile);
+  document.getElementById("pvDesktop").classList.toggle("gold", !mobile);
 }
 
 async function login(){
@@ -148,23 +208,24 @@ async function login(){
     PRODUCTS = r.products; SETTINGS = r.settings;
     document.getElementById("loginBox").classList.add("hidden");
     document.getElementById("app").classList.remove("hidden");
-    renderProducts(); fillSettings();
-  }catch(e){ m.className="msg err"; m.textContent="مشكلة اتصال. اتأكد من لينك الـ API."; }
+    renderProducts(); fillSettings(); setPreview(true);
+  }catch(e){ m.className="msg err"; m.textContent="مشكلة اتصال. حاول تاني."; }
 }
 if(PASS) document.getElementById("pass").value = PASS;
 
 function renderProducts(){
-  document.getElementById("prodRows").innerHTML = PRODUCTS.map((p,i)=>`<tr>
-    <td>${p.img?`<img class="pimg" src="${resolveImg(p.img)}" onerror="this.style.display='none'">`:"—"}</td>
+  document.getElementById("prodRows").innerHTML = PRODUCTS.map((p,i)=>{
+    const src = resolveImg(p.img);
+    return `<tr>
+    <td>${src?`<img class="pimg" src="${src}" onclick="zoom(this.src)" onerror="this.style.display='none'">`:"—"}</td>
     <td dir="ltr">${p.id}</td><td>${p.name}</td>
     <td>${p.cat==="bags"?"شنط":"هدوم"}</td>
     <td>${p.now}</td><td><s>${p.was}</s></td>
     <td><span class="pill ${String(p.active).toLowerCase()==="yes"?"on":"off"}">${String(p.active).toLowerCase()==="yes"?"ظاهر":"مخفي"}</span></td>
-    <td><button class="btn gold" style="padding:.4rem .9rem;font-size:.8rem" onclick="editProduct(${i})">تعديل</button>
+    <td style="white-space:nowrap"><button class="btn gold" style="padding:.4rem .9rem;font-size:.8rem" onclick="editProduct(${i})">تعديل</button>
     <button class="btn red" onclick="delProduct('${p.id}')">حذف</button></td>
-  </tr>`).join("");
+  </tr>`;}).join("");
 }
-function resolveImg(u){ return String(u).startsWith("IMGKEY:") ? "" : u; }
 
 function editProduct(i){
   const p = PRODUCTS[i];
@@ -173,13 +234,38 @@ function editProduct(i){
   fOrigId.value=p.id; fId.value=p.id; fName.value=p.name; fCat.value=p.cat;
   fNow.value=p.now; fWas.value=p.was; fColors.value=(p.colors||[]).join(",");
   fImgUrl.value=p.img||""; fActive.checked = String(p.active).toLowerCase()==="yes";
+  document.getElementById("fImgFile").value = "";
+  updateImgPrev();
   window.scrollTo({top:0,behavior:"smooth"});
+}
+function updateImgPrev(){
+  const src = resolveImg(fImgUrl.value.trim());
+  const el = document.getElementById("fImgPrev"), none = document.getElementById("fImgNone");
+  if(src){ el.src = src; el.classList.remove("hidden"); none.classList.add("hidden"); }
+  else { el.classList.add("hidden"); none.classList.remove("hidden"); }
 }
 function resetForm(){
   ["fOrigId","fId","fName","fNow","fWas","fColors","fImgUrl"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("fImgFile").value = "";
   document.getElementById("formTitle").textContent="إضافة منتج جديد";
-  document.getElementById("fImgPrev").classList.add("hidden");
+  updateImgPrev();
 }
+
+/* معاينة فورية عند تغيير اللينك أو اختيار ملف */
+document.getElementById("fImgUrl").addEventListener("input", updateImgPrev);
+document.getElementById("fImgFile").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{ const el=document.getElementById("fImgPrev"); el.src=rd.result; el.classList.remove("hidden"); document.getElementById("fImgNone").classList.add("hidden"); };
+  rd.readAsDataURL(f);
+});
+document.getElementById("sHeroImg").addEventListener("input", updateHeroPrev);
+document.getElementById("sHeroFile").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{ const el=document.getElementById("sHeroPrev"); el.src=rd.result; el.classList.remove("hidden"); document.getElementById("sHeroNone").classList.add("hidden"); };
+  rd.readAsDataURL(f);
+});
 
 function uploadIfAny(fileInput){
   const f = document.getElementById(fileInput).files[0];
@@ -209,7 +295,7 @@ async function saveProduct(){
       img, active: fActive.checked
     }});
     if(!r.ok) throw r.error;
-    m.className="msg ok"; m.textContent="اتحفظ ✅ الموقع هيتحدث خلال ثواني";
+    m.className="msg ok"; m.textContent="اتحفظ ✅ شوفه في تبويب «معاينة الموقع»";
     const s = await api({action:"adminState"}); if(s.ok){PRODUCTS=s.products; renderProducts();}
   }catch(e){ m.className="msg err"; m.textContent="فشل الحفظ: "+e; }
 }
@@ -225,6 +311,13 @@ function fillSettings(){
   sHeroTitle.value = SETTINGS.hero_title||""; sHeroSale.value = SETTINGS.hero_sale||"";
   sPromo.value = SETTINGS.promo||""; sCta.value = SETTINGS.cta_text||"";
   sWa.value = SETTINGS.whatsapp||""; sHeroImg.value = SETTINGS.hero_img||"";
+  updateHeroPrev();
+}
+function updateHeroPrev(){
+  const src = resolveImg(sHeroImg.value.trim());
+  const el = document.getElementById("sHeroPrev"), none = document.getElementById("sHeroNone");
+  if(src){ el.src = src; el.classList.remove("hidden"); none.classList.add("hidden"); }
+  else { el.classList.add("hidden"); none.classList.remove("hidden"); }
 }
 async function saveSettings(){
   const m = document.getElementById("setMsg"); m.className="msg"; m.textContent="بيحفظ...";
@@ -237,7 +330,8 @@ async function saveSettings(){
       cta_text: sCta.value, whatsapp: sWa.value.trim(), hero_img: heroImg
     }});
     if(!r.ok) throw r.error;
-    m.className="msg ok"; m.textContent="اتحفظ ✅";
+    SETTINGS.hero_img = heroImg; updateHeroPrev();
+    m.className="msg ok"; m.textContent="اتحفظ ✅ شوف النتيجة في تبويب «معاينة الموقع»";
   }catch(e){ m.className="msg err"; m.textContent="فشل الحفظ: "+e; }
 }
 
