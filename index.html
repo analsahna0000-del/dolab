@@ -154,6 +154,29 @@ footer{margin-top:3.5rem;background:var(--ink);color:#ddd}
 .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s cubic-bezier(.2,.7,.3,1),transform .7s cubic-bezier(.2,.7,.3,1)}
 .reveal.shown{opacity:1;transform:none}
 
+
+/* ---------- auth modal ---------- */
+.auth{position:fixed;inset:0;z-index:85;display:grid;place-items:center;padding:1rem;visibility:hidden}
+.auth.open{visibility:visible}
+.auth .scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .3s}
+.auth.open .scrim{opacity:1}
+.auth .box{position:relative;background:#fff;border-radius:4px;max-width:400px;width:100%;padding:1.6rem;transform:translateY(20px);opacity:0;transition:all .35s cubic-bezier(.2,.7,.3,1)}
+.auth.open .box{transform:none;opacity:1}
+.auth .box h3{text-align:center;font-family:'Marcellus',serif;color:var(--gold);font-size:1.5rem;margin-bottom:.8rem}
+.auth .switch{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin-bottom:1rem}
+.auth .switch button{flex:1;padding:.55rem;font-size:.88rem;background:#fff}
+.auth .switch button.on{background:var(--ink);color:#fff}
+.auth label{display:block;font-size:.78rem;color:#777;margin:.55rem 0 .2rem}
+.auth input{width:100%;border:1px solid var(--line);border-radius:3px;padding:.6rem .8rem;font-family:inherit;font-size:.9rem;outline:none}
+.auth input:focus{border-color:var(--gold)}
+.auth .go{width:100%;margin-top:1rem;background:var(--gold);color:#fff;padding:.75rem;border-radius:3px;font-weight:700;transition:background .2s}
+.auth .go:hover{background:var(--gold-dark)}
+.auth .msg{margin-top:.6rem;font-size:.82rem;text-align:center;min-height:1.1em}
+.auth .msg.err{color:var(--red)}
+.auth .who{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.auth .who button{color:var(--red);font-size:.8rem;text-decoration:underline}
+.acct-name{font-size:.72rem;color:var(--gold-dark);max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 @media(min-width:768px){
   .grid{grid-template-columns:repeat(3,1fr);gap:1.4rem}
   .features{grid-template-columns:repeat(3,1fr)}
@@ -190,7 +213,7 @@ footer{margin-top:3.5rem;background:var(--ink);color:#ddd}
     </div>
     <a class="logo" href="#">dolab<span>®</span></a>
     <div class="hd-icons">
-      <button aria-label="حسابي"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg></button>
+      <button id="acctBtn" aria-label="حسابي"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg></button><span class="acct-name" id="acctName"></span>
       <button aria-label="السلة"><svg viewBox="0 0 24 24"><path d="M6 8h12l1.2 12H4.8L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
     </div>
   </div>
@@ -297,6 +320,15 @@ footer{margin-top:3.5rem;background:var(--ink);color:#ddd}
   <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3a8.2 8.2 0 1 1 7.1 3.8zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.7.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4 0-.5.1-.7l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.9.9-1.1 2.2-.2 3.9a11.6 11.6 0 0 0 4.5 4.3c1.7.8 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.1-.5-.2z"/></svg>
 </a>
 
+<!-- auth modal -->
+<div class="auth" id="auth" aria-hidden="true">
+  <div class="scrim" data-close></div>
+  <div class="box" role="dialog" aria-modal="true">
+    <button class="close" data-close aria-label="قفل">✕</button>
+    <div id="authBox"></div>
+  </div>
+</div>
+
 <!-- quick view -->
 <div class="qv" id="qv" aria-hidden="true">
   <div class="scrim" data-close></div>
@@ -317,8 +349,13 @@ footer{margin-top:3.5rem;background:var(--ink);color:#ddd}
 <script src="imgs2.js"></script>
 <script src="imgs3.js"></script>
 <script>
-const WA = "201212565735";
-const products = [
+const API_URL = "https://script.google.com/macros/s/AKfycbynf45R_Nyc5f4tnjSby9PUEZaV0L7GiGy2kVUiEPLKN1-kExMIPcqwfBrZ2o3Q1LW9/exec"; /* لينك الـ Apps Script /exec — يتحط بعد النشر */
+let WA = "201212565735";
+const IMGS = window.DOLAB_IMGS || {};
+const resolveImg = u => { u = String(u || ""); if(u.startsWith("IMGKEY:")) return IMGS[u.slice(7)] || ""; return IMGS[u] || u; };
+let USER = null;
+try { USER = JSON.parse(localStorage.getItem("dolab_user") || "null"); } catch(e) {}
+const DEFAULT_PRODUCTS = [
  {id:"DOL-B01", cat:"bags", img:"bag-1", name:"شنطة يد جلد بني بإكسسوار حلقة ذهبية", now:1275, was:1699, colors:["#6b4429","#1c1c1c","#7a2e2e"]},
  {id:"DOL-B02", cat:"bags", img:"bag-2", name:"شنطة كتف جلد كراميل بحجم كبير", now:1650, was:2199, colors:["#a9743f","#1c1c1c","#8a5a3b","#5c3b23"]},
  {id:"DOL-B03", cat:"bags", img:"bag-3", name:"شنطة كروس أسود مبطّنة بسلسلة ذهبية", now:950, was:1250, colors:["#1c1c1c","#d9c9a3"]},
@@ -331,14 +368,14 @@ const products = [
 const fmt = n => n.toLocaleString("en-US",{minimumFractionDigits:2}) + " جنيه";
 const savePct = p => Math.round((1 - p.now/p.was)*100);
 
-const IMGS = window.DOLAB_IMGS || {};
-document.querySelectorAll("[data-img]").forEach(el=>el.src=IMGS[el.dataset.img]||"");
+document.querySelectorAll("[data-img]").forEach(el=>el.src=resolveImg(el.dataset.img));
+let PRODUCTS = DEFAULT_PRODUCTS.map(p => ({...p}));
 const grid = document.getElementById("grid");
 const emptyEl = document.getElementById("empty");
 let cat = "all", sort = "featured", query = "";
 
 function render(){
-  let list = products.filter(p =>
+  let list = PRODUCTS.filter(p =>
     (cat==="all" || p.cat===cat) &&
     (query==="" || p.name.includes(query) || p.id.toLowerCase().includes(query))
   );
@@ -354,7 +391,7 @@ function render(){
     el.innerHTML = `
       <div class="ph">
         <span class="badge">وفر<br>${savePct(p)}%</span>
-        <img src="${IMGS[p.img]||p.img}" alt="${p.name}" loading="lazy">
+        <img src="${resolveImg(p.img)}" alt="${p.name}" loading="lazy">
       </div>
       <div class="info">
         <div class="name">${p.name}</div>
@@ -371,19 +408,20 @@ function render(){
 /* quick view */
 const qv = document.getElementById("qv");
 function openQV(p){
-  document.getElementById("qvImg").src = IMGS[p.img]||p.img;
+  document.getElementById("qvImg").src = resolveImg(p.img);
   document.getElementById("qvImg").alt = p.name;
   document.getElementById("qvName").textContent = p.name;
   document.getElementById("qvCode").textContent = "كود المنتج: " + p.id;
   document.getElementById("qvNow").textContent = fmt(p.now);
   document.getElementById("qvWas").textContent = fmt(p.was);
   document.getElementById("qvNote").textContent = "متاح الدفع عند الاستلام والاستبدال خلال ١٤ يوم. المقاسات والألوان المتاحة هنأكدها معاكي على واتساب.";
-  document.getElementById("qvOrder").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("السلام عليكم، عايزة أطلب " + p.name + " (" + p.id + ") بسعر " + p.now + " جنيه");
+  document.getElementById("qvOrder").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("السلام عليكم، " + (USER ? ("أنا " + USER.name + ". ") : "") + "عايزة أطلب " + p.name + " (" + p.id + ") بسعر " + p.now + " جنيه");
   qv.classList.add("open");
   document.body.style.overflow = "hidden";
 }
 function closeOverlays(){
   qv.classList.remove("open");
+  document.getElementById("auth").classList.remove("open");
   drawer.classList.remove("open");
   document.body.style.overflow = "";
 }
@@ -411,6 +449,83 @@ document.getElementById("search").addEventListener("input",e=>{query=e.target.va
 /* reveal on scroll */
 const io = new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add("shown");io.unobserve(en.target)}}),{threshold:.12});
 document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+
+/* ---------- live state from backend ---------- */
+async function loadState(){
+  if(!API_URL) return;
+  try{
+    const r = await fetch(API_URL + "?action=state", {cache:"no-store"});
+    const d = await r.json();
+    if(!d.ok) return;
+    const s = d.settings || {};
+    if(s.promo) document.querySelector(".promo").textContent = s.promo;
+    if(s.hero_title) document.querySelector(".hero h1").textContent = s.hero_title;
+    if(s.hero_sale) document.querySelector(".hero .sale").innerHTML = String(s.hero_sale).replace(/(\d+%)/g, "<b>$1</b>");
+    if(s.cta_text) document.querySelector(".hero .cta").textContent = s.cta_text;
+    if(s.whatsapp) WA = String(s.whatsapp).replace(/\D/g, "");
+    if(s.hero_img){ const hi = resolveImg(s.hero_img); if(hi) document.querySelector("[data-img]").src = hi; }
+    if(Array.isArray(d.products) && d.products.length){
+      PRODUCTS = d.products.map(p => ({...p, id: String(p.id)}));
+      render();
+    }
+  }catch(e){ /* keep embedded fallback */ }
+}
+
+/* ---------- customer auth ---------- */
+let authMode = "login";
+function openAuth(){
+  renderAuth();
+  document.getElementById("auth").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+function renderAuth(){
+  const box = document.getElementById("authBox");
+  if(USER){
+    box.innerHTML = '<h3>dolab</h3><div class="who"><span>أهلًا ' + USER.name + ' 👋</span><button type="button" onclick="logout()">تسجيل خروج</button></div>';
+    return;
+  }
+  box.innerHTML = '<h3>dolab</h3>'
+    + '<div class="switch"><button type="button" class="' + (authMode==="login"?"on":"") + '" onclick="authMode=\'login\';renderAuth()">دخول</button>'
+    + '<button type="button" class="' + (authMode==="signup"?"on":"") + '" onclick="authMode=\'signup\';renderAuth()">حساب جديد</button></div>'
+    + (authMode==="signup" ? '<label>الاسم</label><input id="aName"><label>الموبايل</label><input id="aPhone" dir="ltr">' : '')
+    + '<label>الإيميل</label><input id="aEmail" dir="ltr" type="email">'
+    + '<label>كلمة السر</label><input id="aPass" type="password">'
+    + '<button type="button" class="go" onclick="doAuth()">' + (authMode==="login"?"دخول":"إنشاء الحساب") + '</button>'
+    + '<div class="msg" id="aMsg"></div>';
+}
+async function doAuth(){
+  const m = document.getElementById("aMsg");
+  if(!API_URL){ m.className="msg err"; m.textContent="التسجيل هيتفعّل قريب"; return; }
+  m.className = "msg"; m.textContent = "...";
+  const body = {action: authMode, email: document.getElementById("aEmail").value.trim(), password: document.getElementById("aPass").value};
+  if(authMode === "signup"){
+    body.name = document.getElementById("aName").value.trim();
+    body.phone = document.getElementById("aPhone").value.trim();
+    if(!body.name){ m.className="msg err"; m.textContent="اكتب اسمك"; return; }
+  }
+  try{
+    const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain"}, body: JSON.stringify(body)});
+    const d = await r.json();
+    if(!d.ok){
+      m.className = "msg err";
+      m.textContent = d.error==="exists" ? "الإيميل ده مسجل قبل كده، جرب تدخل" :
+        d.error==="wrong password" ? "كلمة السر غلط" :
+        d.error==="not found" ? "الإيميل مش مسجل، اعمل حساب جديد" : "حصل خطأ، جرب تاني";
+      return;
+    }
+    USER = {token: d.token, name: d.name || body.name, phone: d.phone || body.phone || ""};
+    localStorage.setItem("dolab_user", JSON.stringify(USER));
+    updateAcct();
+    document.getElementById("auth").classList.remove("open");
+    document.body.style.overflow = "";
+  }catch(e){ m.className="msg err"; m.textContent="مشكلة اتصال، جرب تاني"; }
+}
+function logout(){ USER = null; localStorage.removeItem("dolab_user"); updateAcct(); renderAuth(); }
+function updateAcct(){ document.getElementById("acctName").textContent = USER ? USER.name : ""; }
+
+document.getElementById("acctBtn").addEventListener("click", openAuth);
+updateAcct();
+loadState();
 
 render();
 </script>
