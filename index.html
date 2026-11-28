@@ -414,7 +414,7 @@ function openQV(p){
   document.getElementById("qvCode").textContent = "كود المنتج: " + p.id;
   document.getElementById("qvNow").textContent = fmt(p.now);
   document.getElementById("qvWas").textContent = fmt(p.was);
-  document.getElementById("qvNote").textContent = "متاح الدفع عند الاستلام والاستبدال خلال ١٤ يوم. المقاسات والألوان المتاحة هنأكدها معاكي على واتساب.";
+  document.getElementById("qvNote").textContent = SETTINGS.qv_note || "متاح الدفع عند الاستلام والاستبدال خلال ١٤ يوم. المقاسات والألوان المتاحة هنأكدها معاكي على واتساب.";
   document.getElementById("qvOrder").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent("السلام عليكم، " + (USER ? ("أنا " + USER.name + ". ") : "") + "عايزة أطلب " + p.name + " (" + p.id + ") بسعر " + p.now + " جنيه");
   qv.classList.add("open");
   document.body.style.overflow = "hidden";
@@ -457,13 +457,21 @@ async function loadState(){
     const r = await fetch(API_URL + "?action=state", {cache:"no-store"});
     const d = await r.json();
     if(!d.ok) return;
+    SIGNUPS_ENABLED = d.signups_enabled === true;
     const s = d.settings || {};
+    SETTINGS = s;
     if(s.promo) document.querySelector(".promo").textContent = s.promo;
     if(s.hero_title) document.querySelector(".hero h1").textContent = s.hero_title;
     if(s.hero_sale) document.querySelector(".hero .sale").innerHTML = String(s.hero_sale).replace(/(\d+%)/g, "<b>$1</b>");
     if(s.cta_text) document.querySelector(".hero .cta").textContent = s.cta_text;
     if(s.whatsapp) WA = String(s.whatsapp).replace(/\D/g, "");
     if(s.hero_img){ const hi = resolveImg(s.hero_img); if(hi) document.querySelector("[data-img]").src = hi; }
+    const feats = document.querySelectorAll(".feat");
+    [["feat1_title","feat1_sub"],["feat2_title","feat2_sub"],["feat3_title","feat3_sub"]].forEach((ks,i)=>{
+      const f = feats[i]; if(!f) return;
+      if(s[ks[0]]) f.querySelector("b").textContent = s[ks[0]];
+      if(s[ks[1]]) f.querySelector("span").textContent = s[ks[1]];
+    });
     if(Array.isArray(d.products) && d.products.length){
       PRODUCTS = d.products.map(p => ({...p, id: String(p.id)}));
       render();
@@ -473,7 +481,10 @@ async function loadState(){
 
 /* ---------- customer auth ---------- */
 let authMode = "login";
+let SIGNUPS_ENABLED = false;
+let SETTINGS = {};
 function openAuth(){
+  if(!SIGNUPS_ENABLED) authMode = "login";
   renderAuth();
   document.getElementById("auth").classList.add("open");
   document.body.style.overflow = "hidden";
@@ -485,12 +496,15 @@ function renderAuth(){
     return;
   }
   box.innerHTML = '<h3>dolab</h3>'
-    + '<div class="switch"><button type="button" class="' + (authMode==="login"?"on":"") + '" onclick="authMode=\'login\';renderAuth()">دخول</button>'
-    + '<button type="button" class="' + (authMode==="signup"?"on":"") + '" onclick="authMode=\'signup\';renderAuth()">حساب جديد</button></div>'
-    + (authMode==="signup" ? '<label>الاسم</label><input id="aName"><label>الموبايل</label><input id="aPhone" dir="ltr">' : '')
+    + (SIGNUPS_ENABLED
+      ? '<div class="switch"><button type="button" class="' + (authMode==="login"?"on":"") + '" onclick="authMode=\'login\';renderAuth()">دخول</button>'
+        + '<button type="button" class="' + (authMode==="signup"?"on":"") + '" onclick="authMode=\'signup\';renderAuth()">حساب جديد</button></div>'
+      : '')
+    + (authMode==="signup" && SIGNUPS_ENABLED ? '<label>الاسم</label><input id="aName"><label>الموبايل</label><input id="aPhone" dir="ltr">' : '')
     + '<label>الإيميل</label><input id="aEmail" dir="ltr" type="email">'
     + '<label>كلمة السر</label><input id="aPass" type="password">'
     + '<button type="button" class="go" onclick="doAuth()">' + (authMode==="login"?"دخول":"إنشاء الحساب") + '</button>'
+    + (SIGNUPS_ENABLED ? '' : '<div style="font-size:.78rem;color:#888;margin-top:.6rem;line-height:1.7">تسجيل حساب جديد متوقف مؤقتًا. تقدري تطلبي على واتساب في أي وقت من غير حساب.</div>')
     + '<div class="msg" id="aMsg"></div>';
 }
 async function doAuth(){
@@ -498,6 +512,7 @@ async function doAuth(){
   if(!API_URL){ m.className="msg err"; m.textContent="التسجيل هيتفعّل قريب"; return; }
   m.className = "msg"; m.textContent = "...";
   const body = {action: authMode, email: document.getElementById("aEmail").value.trim(), password: document.getElementById("aPass").value};
+  if(authMode === "signup" && !SIGNUPS_ENABLED){ m.className="msg err"; m.textContent="التسجيل متوقف مؤقتًا"; return; }
   if(authMode === "signup"){
     body.name = document.getElementById("aName").value.trim();
     body.phone = document.getElementById("aPhone").value.trim();
