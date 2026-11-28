@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة تحكم dolab</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#bfa12e;--gold-dark:#a3871f;--red:#d92027;--ink:#1c1c1c;--line:#e6e2d8;--sand:#faf8f3}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Cairo',sans-serif;color:var(--ink);background:var(--sand);min-height:100vh}
+.wrap{max-width:900px;margin:0 auto;padding:1.25rem}
+h1{font-family:'Marcellus',serif;color:var(--gold);font-size:1.8rem;text-align:center;margin:1.2rem 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:1.2rem;margin-bottom:1.2rem}
+h2{font-size:1.05rem;margin-bottom:.9rem;display:flex;align-items:center;gap:.6rem}
+label{display:block;font-size:.82rem;color:#666;margin:.7rem 0 .25rem}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:3px;padding:.6rem .8rem;font-family:inherit;font-size:.9rem;background:#fff;outline:none}
+input:focus,select:focus{border-color:var(--gold)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.btn{display:inline-block;background:var(--ink);color:#fff;border:none;border-radius:3px;padding:.65rem 1.5rem;font-size:.9rem;font-weight:600;cursor:pointer;transition:background .2s;font-family:inherit}
+.btn:hover{background:#000}
+.btn.gold{background:var(--gold)}.btn.gold:hover{background:var(--gold-dark)}
+.btn.red{background:var(--red);padding:.4rem .9rem;font-size:.8rem}
+.msg{margin-top:.7rem;font-size:.85rem;min-height:1.2em}
+.msg.ok{color:#17803c}.msg.err{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:.55rem .5rem;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle}
+th{color:#888;font-weight:600;font-size:.78rem}
+.pimg{width:44px;height:55px;object-fit:cover;border-radius:3px;background:var(--sand)}
+.tabs{display:flex;gap:.5rem;margin-bottom:1.2rem;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:.5rem 1.2rem;font-size:.88rem;cursor:pointer;font-family:inherit}
+.tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hidden{display:none}
+#loginBox{max-width:380px;margin:12vh auto}
+.pill{font-size:.72rem;border-radius:999px;padding:.15rem .6rem}
+.pill.on{background:#e3f4e8;color:#17803c}.pill.off{background:#fbe3e4;color:var(--red)}
+.back{color:var(--gold-dark);font-size:.85rem;text-decoration:none}
+img.prev{max-width:120px;border-radius:4px;margin-top:.5rem;display:block}
+</style>
+</head>
+<body>
+
+<div id="loginBox" class="card wrap" style="max-width:380px">
+  <h1>dolab</h1>
+  <h2>دخول الأدمن</h2>
+  <label>كلمة السر</label>
+  <input type="password" id="pass" placeholder="••••••••">
+  <div style="margin-top:1rem"><button class="btn gold" onclick="login()" style="width:100%">دخول</button></div>
+  <div class="msg" id="loginMsg"></div>
+</div>
+
+<div id="app" class="wrap hidden">
+  <h1>dolab — لوحة التحكم</h1>
+  <div class="tabs">
+    <button class="tab active" data-t="products" onclick="showTab('products',this)">المنتجات</button>
+    <button class="tab" data-t="add" onclick="showTab('add',this)">إضافة منتج</button>
+    <button class="tab" data-t="settings" onclick="showTab('settings',this)">البانر والإعدادات</button>
+    <button class="tab" data-t="users" onclick="showTab('users',this)">العملاء</button>
+  </div>
+
+  <div id="tab-products" class="card">
+    <h2>المنتجات الحالية</h2>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>صورة</th><th>الكود</th><th>الاسم</th><th>القسم</th><th>السعر</th><th>قبل الخصم</th><th>الحالة</th><th></th></tr></thead>
+      <tbody id="prodRows"></tbody>
+    </table></div>
+  </div>
+
+  <div id="tab-add" class="card hidden">
+    <h2 id="formTitle">إضافة منتج جديد</h2>
+    <input type="hidden" id="fOrigId">
+    <div class="row2">
+      <div><label>الكود (مثال: DOL-B05)</label><input id="fId"></div>
+      <div><label>القسم</label><select id="fCat"><option value="bags">شنط</option><option value="clothes">هدوم</option></select></div>
+    </div>
+    <label>اسم المنتج</label><input id="fName">
+    <div class="row2">
+      <div><label>السعر الحالي (جنيه)</label><input id="fNow" type="number" min="0"></div>
+      <div><label>السعر قبل الخصم</label><input id="fWas" type="number" min="0"></div>
+    </div>
+    <label>الألوان (أكواد hex مفصولة بفواصل، مثال: #1c1c1c,#b01e24)</label><input id="fColors" dir="ltr">
+    <label>صورة المنتج</label>
+    <input type="file" id="fImgFile" accept="image/*">
+    <div style="font-size:.75rem;color:#888;margin-top:.2rem">أو لينك صورة مباشر:</div>
+    <input id="fImgUrl" dir="ltr" placeholder="https://... أو IMGKEY:bag-1">
+    <img class="prev hidden" id="fImgPrev">
+    <label><input type="checkbox" id="fActive" checked style="width:auto"> ظاهر على الموقع</label>
+    <div style="margin-top:1rem;display:flex;gap:.6rem">
+      <button class="btn gold" onclick="saveProduct()">حفظ المنتج</button>
+      <button class="btn" onclick="resetForm()">تفريغ</button>
+    </div>
+    <div class="msg" id="prodMsg"></div>
+  </div>
+
+  <div id="tab-settings" class="card hidden">
+    <h2>البانر والإعدادات</h2>
+    <label>عنوان البانر الرئيسي</label><input id="sHeroTitle">
+    <label>جملة الخصم (اكتب النسبة بين &lt;b&gt; مثل: خصومات لحد &lt;b&gt;25%&lt;/b&gt; أونلاين)</label><input id="sHeroSale">
+    <label>الشريط العلوي الأسود</label><input id="sPromo">
+    <label>نص زرار البانر</label><input id="sCta">
+    <label>رقم الواتساب (بكود الدولة بدون +)</label><input id="sWa" dir="ltr">
+    <label>صورة البانر (ارفع صورة أو الصق لينك)</label>
+    <input type="file" id="sHeroFile" accept="image/*">
+    <input id="sHeroImg" dir="ltr" placeholder="https://... أو IMGKEY:hero-1" style="margin-top:.3rem">
+    <div style="margin-top:1rem"><button class="btn gold" onclick="saveSettings()">حفظ الإعدادات</button></div>
+    <div class="msg" id="setMsg"></div>
+  </div>
+
+  <div id="tab-users" class="card hidden">
+    <h2>العملاء المسجلين</h2>
+    <table><thead><tr><th>الاسم</th><th>الإيميل</th><th>الموبايل</th><th>تاريخ التسجيل</th></tr></thead>
+    <tbody id="userRows"></tbody></table>
+  </div>
+
+  <p style="text-align:center;margin:1.5rem 0"><a class="back" href="index.html">← رجوع للموقع</a></p>
+</div>
+
+<script>
+/* === ضع لينك الـ Web App هنا بعد النشر === */
+const API = "https://script.google.com/macros/s/AKfycbynf45R_Nyc5f4tnjSby9PUEZaV0L7GiGy2kVUiEPLKN1-kExMIPcqwfBrZ2o3Q1LW9/exec";
+let PASS = sessionStorage.getItem("dolab_admin") || "";
+let PRODUCTS = [], SETTINGS = {};
+
+async function api(body){
+  const r = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain"}, body: JSON.stringify({...body, admin_pass: PASS})});
+  return r.json();
+}
+async function publicState(){
+  const r = await fetch(API + "?action=state");
+  return r.json();
+}
+
+function showTab(t, el){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b===el));
+  ["products","add","settings","users"].forEach(x=>document.getElementById("tab-"+x).classList.toggle("hidden", x!==t));
+  if(t==="users") loadUsers();
+}
+
+async function login(){
+  PASS = document.getElementById("pass").value;
+  const m = document.getElementById("loginMsg");
+  m.className="msg"; m.textContent="...";
+  try{
+    const r = await api({action:"adminState"});
+    if(!r.ok){ m.className="msg err"; m.textContent = r.error==="unauthorized" ? "كلمة السر غلط" : ("خطأ: "+r.error); return; }
+    sessionStorage.setItem("dolab_admin", PASS);
+    PRODUCTS = r.products; SETTINGS = r.settings;
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+    renderProducts(); fillSettings();
+  }catch(e){ m.className="msg err"; m.textContent="مشكلة اتصال. اتأكد من لينك الـ API."; }
+}
+if(PASS) document.getElementById("pass").value = PASS;
+
+function renderProducts(){
+  document.getElementById("prodRows").innerHTML = PRODUCTS.map((p,i)=>`<tr>
+    <td>${p.img?`<img class="pimg" src="${resolveImg(p.img)}" onerror="this.style.display='none'">`:"—"}</td>
+    <td dir="ltr">${p.id}</td><td>${p.name}</td>
+    <td>${p.cat==="bags"?"شنط":"هدوم"}</td>
+    <td>${p.now}</td><td><s>${p.was}</s></td>
+    <td><span class="pill ${String(p.active).toLowerCase()==="yes"?"on":"off"}">${String(p.active).toLowerCase()==="yes"?"ظاهر":"مخفي"}</span></td>
+    <td><button class="btn gold" style="padding:.4rem .9rem;font-size:.8rem" onclick="editProduct(${i})">تعديل</button>
+    <button class="btn red" onclick="delProduct('${p.id}')">حذف</button></td>
+  </tr>`).join("");
+}
+function resolveImg(u){ return String(u).startsWith("IMGKEY:") ? "" : u; }
+
+function editProduct(i){
+  const p = PRODUCTS[i];
+  showTab("add", document.querySelector('[data-t="add"]'));
+  document.getElementById("formTitle").textContent = "تعديل: " + p.id;
+  fOrigId.value=p.id; fId.value=p.id; fName.value=p.name; fCat.value=p.cat;
+  fNow.value=p.now; fWas.value=p.was; fColors.value=(p.colors||[]).join(",");
+  fImgUrl.value=p.img||""; fActive.checked = String(p.active).toLowerCase()==="yes";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function resetForm(){
+  ["fOrigId","fId","fName","fNow","fWas","fColors","fImgUrl"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("formTitle").textContent="إضافة منتج جديد";
+  document.getElementById("fImgPrev").classList.add("hidden");
+}
+
+function uploadIfAny(fileInput){
+  const f = document.getElementById(fileInput).files[0];
+  if(!f) return Promise.resolve(null);
+  return new Promise((res,rej)=>{
+    const rd = new FileReader();
+    rd.onload = async ()=>{
+      const b64 = rd.result.split(",")[1];
+      const r = await api({action:"uploadImage", data_base64:b64, mime:f.type, filename:f.name});
+      r.ok ? res(r.url) : rej(r.error);
+    };
+    rd.readAsDataURL(f);
+  });
+}
+
+async function saveProduct(){
+  const m = document.getElementById("prodMsg"); m.className="msg"; m.textContent="بيرفع...";
+  try{
+    let img = fImgUrl.value.trim();
+    const up = await uploadIfAny("fImgFile");
+    if(up) img = up;
+    if(!fId.value.trim() || !fName.value.trim() || !fNow.value){ m.className="msg err"; m.textContent="الكود والاسم والسعر مطلوبين"; return; }
+    const r = await api({action:"saveProduct", product:{
+      id: fId.value.trim(), name: fName.value.trim(), cat: fCat.value,
+      now: Number(fNow.value), was: Number(fWas.value||fNow.value),
+      colors: fColors.value.split(",").map(s=>s.trim()).filter(Boolean),
+      img, active: fActive.checked
+    }});
+    if(!r.ok) throw r.error;
+    m.className="msg ok"; m.textContent="اتحفظ ✅ الموقع هيتحدث خلال ثواني";
+    const s = await api({action:"adminState"}); if(s.ok){PRODUCTS=s.products; renderProducts();}
+  }catch(e){ m.className="msg err"; m.textContent="فشل الحفظ: "+e; }
+}
+
+async function delProduct(id){
+  if(!confirm("حذف المنتج "+id+" نهائيًا؟")) return;
+  const r = await api({action:"deleteProduct", id});
+  if(r.ok){ const s = await api({action:"adminState"}); if(s.ok){PRODUCTS=s.products; renderProducts();} }
+  else alert("فشل الحذف: "+r.error);
+}
+
+function fillSettings(){
+  sHeroTitle.value = SETTINGS.hero_title||""; sHeroSale.value = SETTINGS.hero_sale||"";
+  sPromo.value = SETTINGS.promo||""; sCta.value = SETTINGS.cta_text||"";
+  sWa.value = SETTINGS.whatsapp||""; sHeroImg.value = SETTINGS.hero_img||"";
+}
+async function saveSettings(){
+  const m = document.getElementById("setMsg"); m.className="msg"; m.textContent="بيحفظ...";
+  try{
+    let heroImg = sHeroImg.value.trim();
+    const up = await uploadIfAny("sHeroFile");
+    if(up) heroImg = up;
+    const r = await api({action:"saveSettings", settings:{
+      hero_title: sHeroTitle.value, hero_sale: sHeroSale.value, promo: sPromo.value,
+      cta_text: sCta.value, whatsapp: sWa.value.trim(), hero_img: heroImg
+    }});
+    if(!r.ok) throw r.error;
+    m.className="msg ok"; m.textContent="اتحفظ ✅";
+  }catch(e){ m.className="msg err"; m.textContent="فشل الحفظ: "+e; }
+}
+
+async function loadUsers(){
+  const r = await api({action:"listUsers"});
+  document.getElementById("userRows").innerHTML = r.ok && r.users.length
+    ? r.users.map(u=>`<tr><td>${u.name}</td><td dir="ltr">${u.email}</td><td dir="ltr">${u.phone||"—"}</td><td>${String(u.created_at||"").slice(0,10)}</td></tr>`).join("")
+    : `<tr><td colspan="4" style="color:#888">مفيش عملاء مسجلين لسه</td></tr>`;
+}
+</script>
+</body>
+</html>
