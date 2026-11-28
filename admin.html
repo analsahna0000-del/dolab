@@ -136,6 +136,21 @@ img.prev{max-width:140px;border-radius:6px;margin-top:.6rem;display:block;border
     <label>الشريط العلوي الأسود</label><input id="sPromo">
     <label>نص زرار البانر</label><input id="sCta">
     <label>رقم الواتساب (بكود الدولة بدون +)</label><input id="sWa" dir="ltr">
+    <h2 style="margin-top:1.4rem">شروط المحل اللي بتظهر على الموقع</h2>
+    <div class="hint">⚠️ النصوص دي قيم مبدئية (نموذج) — راجعها وعدّلها لشروط محلك الحقيقية قبل ما العملاء يعتمدوا عليها.</div>
+    <div class="row2">
+      <div><label>ميزة ١ — العنوان</label><input id="sF1t"></div>
+      <div><label>ميزة ١ — التفاصيل</label><input id="sF1s"></div>
+    </div>
+    <div class="row2">
+      <div><label>ميزة ٢ — العنوان</label><input id="sF2t"></div>
+      <div><label>ميزة ٢ — التفاصيل</label><input id="sF2s"></div>
+    </div>
+    <div class="row2">
+      <div><label>ميزة ٣ — العنوان</label><input id="sF3t"></div>
+      <div><label>ميزة ٣ — التفاصيل</label><input id="sF3s"></div>
+    </div>
+    <label>ملاحظة صفحة المنتج (بتظهر تحت السعر)</label><input id="sQvNote">
     <div style="margin-top:1rem"><button class="btn gold" onclick="saveSettings()">حفظ الإعدادات</button></div>
     <div class="msg" id="setMsg"></div>
   </div>
@@ -169,6 +184,7 @@ img.prev{max-width:140px;border-radius:6px;margin-top:.6rem;display:block;border
 <script>
 const API = "https://script.google.com/macros/s/AKfycbynf45R_Nyc5f4tnjSby9PUEZaV0L7GiGy2kVUiEPLKN1-kExMIPcqwfBrZ2o3Q1LW9/exec";
 let PASS = sessionStorage.getItem("dolab_admin") || "";
+let TOKEN = sessionStorage.getItem("dolab_admin_token") || "";
 let PRODUCTS = [], SETTINGS = {};
 const IMGS = window.DOLAB_IMGS || {};
 
@@ -180,7 +196,8 @@ function resolveImg(u){
 function zoom(src){ if(!src) return; document.getElementById("zoomImg").src = src; document.getElementById("zoomBox").classList.remove("hidden"); }
 
 async function api(body){
-  const r = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain"}, body: JSON.stringify({...body, admin_pass: PASS})});
+  const auth = TOKEN ? {admin_token: TOKEN} : {admin_pass: PASS};
+  const r = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain"}, body: JSON.stringify({...body, ...auth})});
   return r.json();
 }
 
@@ -199,19 +216,33 @@ function setPreview(mobile){
 
 async function login(){
   PASS = document.getElementById("pass").value;
+  TOKEN = "";
   const m = document.getElementById("loginMsg");
   m.className="msg"; m.textContent="...";
   try{
-    const r = await api({action:"adminState"});
-    if(!r.ok){ m.className="msg err"; m.textContent = r.error==="unauthorized" ? "كلمة السر غلط" : ("خطأ: "+r.error); return; }
-    sessionStorage.setItem("dolab_admin", PASS);
-    PRODUCTS = r.products; SETTINGS = r.settings;
+    /* جرّب تسجيل الدخول بالتوكن (النسخة الجديدة من السكريبت) */
+    let r;
+    try{
+      r = await fetch(API, {method:"POST", headers:{"Content-Type":"text/plain"}, body: JSON.stringify({action:"adminLogin", password: PASS})}).then(x=>x.json());
+    }catch(e){ r = null; }
+    if(r && r.ok && r.token){
+      TOKEN = r.token;
+      sessionStorage.setItem("dolab_admin_token", TOKEN);
+      sessionStorage.removeItem("dolab_admin");
+      PRODUCTS = r.products; SETTINGS = r.settings;
+    } else {
+      /* fallback: السكريبت القديم أو كلمة سر غلط — جرّب الوضع المباشر */
+      r = await api({action:"adminState"});
+      if(!r.ok){ m.className="msg err"; m.textContent = r.error==="unauthorized" ? "كلمة السر غلط" : ("خطأ: "+r.error); return; }
+      sessionStorage.setItem("dolab_admin", PASS);
+      PRODUCTS = r.products; SETTINGS = r.settings;
+    }
     document.getElementById("loginBox").classList.add("hidden");
     document.getElementById("app").classList.remove("hidden");
     renderProducts(); fillSettings(); setPreview(true);
   }catch(e){ m.className="msg err"; m.textContent="مشكلة اتصال. حاول تاني."; }
 }
-if(PASS) document.getElementById("pass").value = PASS;
+if(PASS && !TOKEN) document.getElementById("pass").value = PASS;
 
 function renderProducts(){
   document.getElementById("prodRows").innerHTML = PRODUCTS.map((p,i)=>{
@@ -311,6 +342,10 @@ function fillSettings(){
   sHeroTitle.value = SETTINGS.hero_title||""; sHeroSale.value = SETTINGS.hero_sale||"";
   sPromo.value = SETTINGS.promo||""; sCta.value = SETTINGS.cta_text||"";
   sWa.value = SETTINGS.whatsapp||""; sHeroImg.value = SETTINGS.hero_img||"";
+  sF1t.value = SETTINGS.feat1_title||""; sF1s.value = SETTINGS.feat1_sub||"";
+  sF2t.value = SETTINGS.feat2_title||""; sF2s.value = SETTINGS.feat2_sub||"";
+  sF3t.value = SETTINGS.feat3_title||""; sF3s.value = SETTINGS.feat3_sub||"";
+  sQvNote.value = SETTINGS.qv_note||"";
   updateHeroPrev();
 }
 function updateHeroPrev(){
@@ -327,7 +362,11 @@ async function saveSettings(){
     if(up) heroImg = up;
     const r = await api({action:"saveSettings", settings:{
       hero_title: sHeroTitle.value, hero_sale: sHeroSale.value, promo: sPromo.value,
-      cta_text: sCta.value, whatsapp: sWa.value.trim(), hero_img: heroImg
+      cta_text: sCta.value, whatsapp: sWa.value.trim(), hero_img: heroImg,
+      feat1_title: sF1t.value, feat1_sub: sF1s.value,
+      feat2_title: sF2t.value, feat2_sub: sF2s.value,
+      feat3_title: sF3t.value, feat3_sub: sF3s.value,
+      qv_note: sQvNote.value
     }});
     if(!r.ok) throw r.error;
     SETTINGS.hero_img = heroImg; updateHeroPrev();
